@@ -38,11 +38,24 @@ final class CurlTransport implements TransportInterface
             $curlOptions[CURLOPT_CAINFO] = $options['ca_file'];
         }
 
+        if (isset($options['client_cert'], $options['client_key'])) {
+            $curlOptions[CURLOPT_SSLCERT] = $options['client_cert'];
+            $curlOptions[CURLOPT_SSLKEY] = $options['client_key'];
+            $curlOptions[CURLOPT_SSLCERTTYPE] = 'PEM';
+            $curlOptions[CURLOPT_SSLKEYTYPE] = 'PEM';
+            if (isset($options['client_key_password'])) {
+                $curlOptions[CURLOPT_KEYPASSWD] = $options['client_key_password'];
+            }
+        }
+
         if ($body !== null) {
             $curlOptions[CURLOPT_POSTFIELDS] = $body;
         }
 
-        curl_setopt_array($handle, $curlOptions);
+        if (!curl_setopt_array($handle, $curlOptions)) {
+            curl_close($handle);
+            throw new TransportException('Unable to configure the Vault HTTP transport.');
+        }
         $responseBody = curl_exec($handle);
 
         if ($responseBody === false) {

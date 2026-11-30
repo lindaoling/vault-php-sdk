@@ -2,6 +2,7 @@
 
 namespace Vault\Auth;
 
+use Vault\Exception\AuthenticationException;
 use Vault\Http\HttpClient;
 
 final class AuthApi
@@ -11,6 +12,23 @@ final class AuthApi
     public function __construct(HttpClient $http)
     {
         $this->http = $http;
+    }
+
+    public function login($path, array $credentials)
+    {
+        return $this->acceptLoginResponse($this->http->post($path, $credentials));
+    }
+
+    public function acceptLoginResponse(array $result)
+    {
+        $auth = $result['auth'] ?? null;
+        $token = is_array($auth) ? ($auth['client_token'] ?? null) : null;
+        if (!is_string($token) || $token === '') {
+            throw new AuthenticationException('Vault login response did not contain a client token.');
+        }
+
+        $this->http->setToken($token);
+        return $auth;
     }
 
     public function lookupSelf()

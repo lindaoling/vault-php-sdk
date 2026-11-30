@@ -3,17 +3,12 @@
 namespace Vault\Auth;
 
 use Vault\Client;
-use Vault\Exception\AuthenticationException;
 
-final class AppRoleAuth
+final class AppRoleAuth extends AbstractAuth
 {
-    private $client;
-    private $mount;
-
-    public function __construct(Client $client, $mount = 'approle')
+    public function __construct(Client $client, $mount = 'auth/approle')
     {
-        $this->client = $client;
-        $this->mount = trim((string) $mount, '/');
+        parent::__construct($client, $mount);
     }
 
     public function login($roleId, $secretId, array $options = array())
@@ -23,16 +18,6 @@ final class AppRoleAuth
             'secret_id' => $secretId,
         );
 
-        $payload = array_merge($payload, $options);
-        $result = $this->client->request('POST', $this->mount . '/login', $payload);
-        $auth = isset($result['auth']) && is_array($result['auth']) ? $result['auth'] : array();
-        $token = isset($auth['client_token']) ? $auth['client_token'] : null;
-
-        if (!$token) {
-            throw new AuthenticationException('Vault AppRole response did not contain a client token.');
-        }
-
-        $this->client->setToken($token);
-        return $auth;
+        return $this->loginWithCredentials(array_merge($payload, $options));
     }
 }

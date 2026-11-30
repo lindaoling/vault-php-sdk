@@ -64,7 +64,7 @@ final class HttpClient
 
         $body = null;
         if (!empty($data) || in_array($method, array('POST', 'PUT', 'PATCH'), true)) {
-            $encoded = json_encode($data, JSON_UNESCAPED_UNICODE);
+            $encoded = empty($data) ? '{}' : json_encode($data, JSON_UNESCAPED_UNICODE);
             if ($encoded === false) {
                 throw new \InvalidArgumentException('Unable to JSON-encode request payload: ' . json_last_error_msg());
             }
@@ -72,14 +72,10 @@ final class HttpClient
             $headers[] = 'Content-Type: application/json';
         }
 
-        $tls = $this->config->get('tls');
-        $options = array(
+        $options = array_merge(array(
             'timeout' => $this->config->get('timeout'),
             'connect_timeout' => $this->config->get('connect_timeout'),
-            'verify_peer' => $tls['verify_peer'],
-            'verify_host' => $tls['verify_host'],
-            'ca_file' => $tls['ca_file'],
-        );
+        ), $this->config->get('tls'));
 
         $response = $this->transport->send($method, $url, $headers, $body, $options);
         $status = $response->getStatusCode();

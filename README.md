@@ -14,7 +14,7 @@ The public PHP namespace is `Vault\`, and the Composer package name is
 
 - PHP 7.2+ on the default branch; no framework, Guzzle, or PSR container
   dependency
-- Token and AppRole authentication
+- Token, AppRole, JWT, OIDC, TLS certificate, username/password, Kubernetes, LDAP, and RADIUS authentication
 - KV v1 and KV v2 secret operations
 - Token lifecycle, health, and mount APIs
 - Custom HTTP transport support
@@ -137,7 +137,74 @@ $authData = $auth->login($roleId, $secretId);
 $secret = $vault->kv2('secret')->read('application/database');
 ```
 
-The SDK keeps each client's token in memory for the lifetime of that client.
+### Login methods
+
+Enable and configure the authentication method in OpenBao or Vault first. The
+classes below extend `AbstractAuth` in the `Vault\Auth` namespace. Each class
+accepts an API mount path relative to `/v1/` as its second constructor
+argument, such as `auth/cluster-prod`.
+
+| Method | Class | Login call |
+| --- | --- | --- |
+| AppRole | `AppRoleAuth` | `login($roleId, $secretId)` |
+| JWT | `JwtAuth` | `login($jwt, $role)`, with an optional role |
+| OIDC | `OidcAuth` | `beginLogin($redirectUri, $role)` and `completeLogin($code, $state, $pending)` |
+| TLS certificate | `CertAuth` | `login($name)`, with an optional certificate role name |
+| Username/password | `UserPassAuth` | `login($username, $password)` |
+| Kubernetes | `KubernetesAuth` | `login($role, $serviceAccountJwt)` |
+| LDAP | `LdapAuth` | `login($username, $password)` |
+| RADIUS | `RadiusAuth` | `login($username, $password)` |
+
+LDAP and RADIUS require their respective server-side auth plugins and backends.
+See the [OpenBao plugin installation guide](https://openbao.org/docs/plugins/plugin-installation/).
+
+### OIDC browser login
+
+Configure the OpenBao role for client callback mode and register the same
+redirect URI in OpenBao and the identity provider. The SDK defaults to
+`auth/oidc`. If the backend is mounted as JWT, pass `auth/jwt` to the constructor.
+
+```php
+// In the login handler, after starting the user's session.
+$oidc = new Vault\Auth\OidcAuth($vault);
+$pending = $oidc->beginLogin('https://app.example.com/oidc/callback', $role);
+$_SESSION['vault_oidc'] = $pending;
+header('Location: ' . $pending['auth_url']);
+exit;
+```
+
+```php
+// In the registered callback handler, using the same server-side session.
+$oidc = new Vault\Auth\OidcAuth($vault);
+$pending = $_SESSION['vault_oidc'] ?? array();
+$authData = $oidc->completeLogin($_GET['code'] ?? '', $_GET['state'] ?? '', $pending);
+unset($_SESSION['vault_oidc']);
+```
+
+### TLS certificate login
+
+```php
+$vault = new Vault\Client(array(
+    'address' => 'https://vault.example.com:8200',
+    'tls' => array(
+        'ca_file' => '/path/to/server-ca.pem',
+        'client_cert' => '/path/to/client.pem',
+        'client_key' => '/path/to/client-key.pem',
+    ),
+));
+$authData = (new Vault\Auth\CertAuth($vault))->login('web');
+```
+
+The default cURL transport sends the client certificate on HTTPS requests.
+With a custom transport, configure it to send the client certificate and key.
+
+### Other login endpoints
+
+Use `$vault->auth()->login($path, $credentials)` for other Vault login
+endpoints that accept a POST request and return `auth.client_token`.
+
+Successful logins return the Vault `auth` data and use its `client_token`
+for subsequent requests. The token lives in the client instance's memory.
 The SDK does not cache secret responses.
 
 ## Configuration
@@ -152,6 +219,9 @@ The SDK does not cache secret responses.
 | `tls.verify_peer` | `true` | Verify the TLS certificate |
 | `tls.verify_host` | `true` | Verify the TLS hostname |
 | `tls.ca_file` | `null` | Optional CA bundle path |
+| `tls.client_cert` | `null` | PEM client certificate path (HTTPS only) |
+| `tls.client_key` | `null` | PEM private key path, required with `tls.client_cert` |
+| `tls.client_key_password` | `null` | Passphrase for an encrypted private key |
 | `headers` | `[]` | Additional static HTTP headers |
 
 TLS verification is enabled by default. Disabling it should be limited to
@@ -164,7 +234,7 @@ All SDK exceptions extend `Vault\Exception\VaultException`.
 - `ApiException`: non-2xx response; exposes `getStatusCode()`,
   `getResponse()`, and `getRawBody()`.
 - `TransportException`: cURL, DNS, timeout, TLS, or invalid JSON failure.
-- `AuthenticationException`: AppRole response did not contain a client token.
+- `AuthenticationException`: Missing login token or invalid OIDC response or callback.
 
 ## Custom transport
 

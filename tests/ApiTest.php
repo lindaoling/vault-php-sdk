@@ -3,7 +3,10 @@
 namespace Vault\Tests;
 
 use Vault\Auth\AppRoleAuth;
+use Vault\Auth\KubernetesAuth;
+use Vault\Auth\UserPassAuth;
 use Vault\Client;
+use Vault\Exception\ApiException;
 use Vault\Exception\AuthenticationException;
 use Vault\Exception\TransportException;
 use Vault\Http\Response;
@@ -96,7 +99,7 @@ final class ApiTest extends TestCase
         self::assertSame('app-token', $client->getToken());
         self::assertSame(3600, $result['lease_duration']);
         self::assertSame(
-            'https://vault.example.test/v1/approle/login',
+            'https://vault.example.test/v1/auth/approle/login',
             $transport->requests[0]['url']
         );
         self::assertSame(
@@ -114,6 +117,65 @@ final class ApiTest extends TestCase
 
         $this->expectException(AuthenticationException::class);
         (new AppRoleAuth($client))->login('role-id', 'secret-id');
+    }
+
+    public function testAppRoleKeepsExplicitLoginMount()
+    {
+        $transport = new QueueTransport(array(new Response(200, array(), '{"auth":{"client_token":"app-token"}}')));
+        $client = new Client(array('address' => 'https://vault.example.test'), $transport);
+
+        (new AppRoleAuth($client, '/legacy-approle/'))->login('role-id', 'secret-id');
+
+        self::assertSame('https://vault.example.test/v1/legacy-approle/login', $transport->requests[0]['url']);
+    }
+
+    public function testUserPassPostsPasswordAtTheEncodedUsernamePath()
+    {
+        $transport = new QueueTransport(array(new Response(200, array(), '{"auth":{"client_token":"user-token"}}')));
+        $client = new Client(array('address' => 'https://vault.example.test'), $transport);
+
+        self::assertSame(
+            array('client_token' => 'user-token'),
+            (new UserPassAuth($client))->login('sample?name', 'example-password')
+        );
+        self::assertSame('POST', $transport->requests[0]['method']);
+        self::assertSame(
+            'https://vault.example.test/v1/auth/userpass/login/sample%3Fname',
+            $transport->requests[0]['url']
+        );
+        self::assertSame('{"password":"example-password"}', $transport->requests[0]['body']);
+        self::assertSame('user-token', $client->getToken());
+    }
+
+    public function testKubernetesLoginUsesTheSelectedMount()
+    {
+        $transport = new QueueTransport(array(
+            new Response(200, array(), '{"auth":{"client_token":"default-token"}}'),
+            new Response(200, array(), '{"auth":{"client_token":"custom-token"}}'),
+        ));
+        $client = new Client(array('address' => 'https://vault.example.test'), $transport);
+
+        (new KubernetesAuth($client))->login('workload', 'example-jwt');
+        (new KubernetesAuth($client, '/auth/team/cluster/'))->login('workload', 'example-jwt');
+
+        self::assertSame('https://vault.example.test/v1/auth/kubernetes/login', $transport->requests[0]['url']);
+        self::assertSame('https://vault.example.test/v1/auth/team/cluster/login', $transport->requests[1]['url']);
+        self::assertSame('{"role":"workload","jwt":"example-jwt"}', $transport->requests[1]['body']);
+        self::assertSame('custom-token', $client->getToken());
+    }
+
+    public function testFailedLoginKeepsTheCurrentToken()
+    {
+        $transport = new QueueTransport(array(new Response(403, array(), '{"errors":["permission denied"]}')));
+        $client = new Client(array('address' => 'https://vault.example.test', 'token' => 'initial'), $transport);
+
+        try {
+            $client->auth()->login('auth/team/jwt/login', array('jwt' => 'example-jwt'));
+            self::fail('Expected API exception.');
+        } catch (ApiException $exception) {
+            self::assertSame(403, $exception->getStatusCode());
+            self::assertSame('initial', $client->getToken());
+        }
     }
 
     public function testInvalidJsonSuccessResponseThrowsTransportException()
@@ -149,5 +211,6 @@ final class ApiTest extends TestCase
             $transport->requests[0]['url']
         );
         self::assertSame('{"increment":600}', $transport->requests[1]['body']);
+        self::assertSame('{}', $transport->requests[2]['body']);
     }
 }
