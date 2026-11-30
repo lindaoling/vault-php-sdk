@@ -3,8 +3,6 @@
 namespace Vault\Http;
 
 use Vault\Config;
-use Vault\Auth\InMemoryTokenStorage;
-use Vault\Auth\TokenStorageInterface;
 use Vault\Exception\ApiException;
 use Vault\Exception\TransportException;
 
@@ -12,34 +10,23 @@ final class HttpClient
 {
     private $config;
     private $transport;
-    private $tokenStorage;
+    private $token;
 
     public function __construct(Config $config, TransportInterface $transport = null)
     {
         $this->config = $config;
         $this->transport = $transport ?: new CurlTransport();
-        $this->tokenStorage = new InMemoryTokenStorage($config->get('token'));
+        $this->token = $config->get('token');
     }
 
     public function setToken($token)
     {
-        $this->tokenStorage->setToken($token);
+        $this->token = $token;
     }
 
     public function getToken()
     {
-        return $this->tokenStorage->getToken();
-    }
-
-    public function setTokenStorage(TokenStorageInterface $storage)
-    {
-        $this->tokenStorage = $storage;
-        return $this;
-    }
-
-    public function getTokenStorage()
-    {
-        return $this->tokenStorage;
+        return $this->token;
     }
 
     public function request($method, $path, array $data = array(), array $query = array())
@@ -61,9 +48,8 @@ final class HttpClient
             'X-Vault-Request: true',
         );
 
-        $token = $this->tokenStorage->getToken();
-        if ($token !== null && $token !== '') {
-            $headers[] = 'X-Vault-Token: ' . $this->safeHeaderValue($token, 'token');
+        if ($this->token !== null && $this->token !== '') {
+            $headers[] = 'X-Vault-Token: ' . $this->safeHeaderValue($this->token, 'token');
         }
 
         $namespace = $this->config->get('namespace');

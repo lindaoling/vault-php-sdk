@@ -3,7 +3,6 @@
 namespace Vault;
 
 use Vault\Auth\AuthApi;
-use Vault\Auth\TokenStorageInterface;
 use Vault\Http\HttpClient;
 use Vault\Http\TransportInterface;
 use Vault\Secrets\Kv1;
@@ -30,12 +29,6 @@ final class Client
     public function getToken()
     {
         return $this->http->getToken();
-    }
-
-    public function setTokenStorage(TokenStorageInterface $storage)
-    {
-        $this->http->setTokenStorage($storage);
-        return $this;
     }
 
     public function kv1($mount = 'secret')

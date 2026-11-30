@@ -3,7 +3,6 @@
 namespace Vault\Tests;
 
 use Vault\Auth\AppRoleAuth;
-use Vault\Auth\InMemoryTokenStorage;
 use Vault\Client;
 use Vault\Exception\AuthenticationException;
 use Vault\Exception\TransportException;
@@ -87,6 +86,7 @@ final class ApiTest extends TestCase
     {
         $transport = new QueueTransport(array(
             new Response(200, array(), '{"auth":{"client_token":"app-token","lease_duration":3600}}'),
+            new Response(200, array(), '{}'),
         ));
         $client = new Client(array('address' => 'https://vault.example.test'), $transport);
 
@@ -103,6 +103,8 @@ final class ApiTest extends TestCase
             '{"role_id":"role-id","secret_id":"secret-id","role_name":"web"}',
             $transport->requests[0]['body']
         );
+        $client->auth()->lookupSelf();
+        self::assertContains('X-Vault-Token: app-token', $transport->requests[1]['headers']);
     }
 
     public function testAppRoleLoginWithoutTokenThrowsAuthenticationException()
@@ -123,7 +125,7 @@ final class ApiTest extends TestCase
         $client->request('GET', 'sys/health');
     }
 
-    public function testAuthSystemAndTokenStorageApis()
+    public function testAuthAndSystemApis()
     {
         $transport = new QueueTransport(array(
             new Response(200, array(), '{"data":{"id":"token"}}'),
@@ -133,16 +135,15 @@ final class ApiTest extends TestCase
             new Response(200, array(), '{"data":{"secret/":{"type":"kv"}}}'),
         ));
         $client = new Client(array('address' => 'https://vault.example.test', 'token' => 'initial'), $transport);
-        $storage = new InMemoryTokenStorage('shared');
-        $client->setTokenStorage($storage);
-
+        $client->setToken('updated');
         self::assertSame(array('id' => 'token'), $client->auth()->lookupSelf());
         $client->auth()->renewSelf(600);
         $client->auth()->revokeSelf();
         self::assertNull($client->getToken());
         self::assertSame(array('initialized' => true), $client->sys()->health());
         self::assertSame(array('secret/' => array('type' => 'kv')), $client->sys()->mounts());
-        self::assertNull($storage->getToken());
+        self::assertContains('X-Vault-Token: updated', $transport->requests[2]['headers']);
+        self::assertNotContains('X-Vault-Token: updated', $transport->requests[3]['headers']);
         self::assertSame(
             'https://vault.example.test/v1/auth/token/lookup-self',
             $transport->requests[0]['url']

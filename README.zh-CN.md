@@ -10,39 +10,26 @@ PHP 公共命名空间为 `Vault\`，Composer 包名为 `latch/vault-php-sdk`。
 
 ## 特性
 
-- 默认分支支持 PHP 8.0+，不依赖 Laravel、Symfony、ThinkPHP、Guzzle 或容器
+- 默认分支支持 PHP 7.2+，不依赖 Laravel、Symfony、ThinkPHP、Guzzle 或容器
 - Token 和 AppRole 认证
 - KV v1、KV v2 读写、版本管理和 metadata 操作
 - Token 生命周期、健康检查和挂载点接口
 - 可注入自定义 HTTP 传输层
-- 提供 PSR-16 Token 存储适配器，可接入自定义缓存
 - 默认开启 TLS 证书和主机名校验
 - 提供带 HTTP 状态码和响应数据的异常类型
 
 ## 环境要求
 
-- PHP 8.0 或更高版本
+- PHP 7.2 或更高版本
 - `ext-curl`
 - `ext-json`
 - 可访问的 Vault 兼容服务
-
-默认分支支持 PHP 8.0 及以上版本。仍使用 PHP 7 的项目请安装 `1.x-dev`
-分支。
 
 ## 安装
 
 ```bash
 composer require latch/vault-php-sdk
 ```
-
-旧版 PHP 7 项目需显式安装 `1.x-dev` 分支：
-
-```bash
-composer require latch/vault-php-sdk:"1.x-dev"
-```
-
-`1.x-dev` 分支支持 PHP 7.2+，使用 `psr/simple-cache` 1.x。默认分支使用
-`psr/simple-cache` 3.x，要求 PHP 8.0+。
 
 本地开发：
 
@@ -146,22 +133,7 @@ $authData = $auth->login($roleId, $secretId);
 $secret = $vault->kv2('secret')->read('application/database');
 ```
 
-SDK 不会自动持久化 Token。如果需要跨进程共享或外部存储，请实现
-`Vault\Auth\TokenStorageInterface` 并通过 `setTokenStorage()` 注入安全的
-实现。
-
-如果已有 PSR-16 缓存实现，可以直接使用 SDK 提供的适配器：
-
-```php
-use Vault\Auth\Psr16TokenStorage;
-use Psr\SimpleCache\CacheInterface;
-
-/** @var CacheInterface $cache */
-$vault->setTokenStorage(new Psr16TokenStorage($cache, 'vault.token', 3600));
-```
-
-该适配器只保存客户端 Token，SDK 不会缓存密文响应。传入 `null` 或空字符串
-Token 会删除对应的缓存项。
+Token 保存在客户端实例的内存中。SDK 不会缓存密钥响应。
 
 ## 配置项
 
@@ -201,14 +173,12 @@ $transport)` 的第二个参数传入。传输层会收到 HTTP 方法、完整 
 - 不要记录 Token、Secret ID、密文或原始 API 响应体。
 - SDK 不会自动重试请求；写请求重试可能创建重复版本或其他副作用。
 - `destroy()` 会永久删除 KV v2 版本，请谨慎使用。
-- 自定义 Token 存储必须像 Token 本身一样受到保护。
 
 ## 兼容性
 
-默认分支 `main` 支持 PHP 8.0+，使用 `psr/simple-cache` 3.x，无法安装到
-PHP 7。原有的 PHP 7.2+ 项目需显式安装旧版 `1.x-dev` 分支。两份分支均不
-绑定具体框架，遵循 Vault `/v1/` HTTP 约定，也兼容提供这些接口的 Vault
-服务。服务端策略和 secrets engine 配置由业务应用负责。
+默认分支 `main` 支持 PHP 7.2+，运行时无需安装其他 Composer 包。
+SDK 遵循 Vault `/v1/` HTTP 约定，兼容提供这些接口的 Vault 服务。
+服务端策略和 secrets engine 配置由业务应用负责。
 
 ## 许可证
 

@@ -12,40 +12,27 @@ The public PHP namespace is `Vault\`, and the Composer package name is
 
 ## Highlights
 
-- PHP 8.0+ on the default branch; no framework, Guzzle, or PSR container
+- PHP 7.2+ on the default branch; no framework, Guzzle, or PSR container
   dependency
 - Token and AppRole authentication
 - KV v1 and KV v2 secret operations
 - Token lifecycle, health, and mount APIs
 - Custom HTTP transport support
-- PSR-16 token storage adapter for custom caches
 - TLS certificate and hostname verification enabled by default
 - Dedicated SDK exceptions with HTTP status and decoded response access
 
 ## Requirements
 
-- PHP 8.0+
+- PHP 7.2+
 - `ext-curl`
 - `ext-json`
 - A reachable Vault-compatible server
-
-The default branch supports PHP 8.0 and later. Projects that must stay on
-PHP 7 can use the `1.x-dev` branch.
 
 ## Installation
 
 ```bash
 composer require latch/vault-php-sdk
 ```
-
-For legacy PHP 7 projects, install the old `1.x-dev` branch explicitly:
-
-```bash
-composer require latch/vault-php-sdk:"1.x-dev"
-```
-
-The `1.x-dev` branch supports PHP 7.2+ and uses `psr/simple-cache` 1.x. The
-default branch uses `psr/simple-cache` 3.x and requires PHP 8.0+.
 
 For local development:
 
@@ -150,23 +137,8 @@ $authData = $auth->login($roleId, $secretId);
 $secret = $vault->kv2('secret')->read('application/database');
 ```
 
-The SDK does not persist tokens automatically. Provide a secure implementation
-of `Vault\Auth\TokenStorageInterface` when tokens must be shared across
-workers or stored outside the process.
-
-For any PSR-16 cache implementation, use the built-in adapter instead of
-writing a cache-specific token storage class:
-
-```php
-use Vault\Auth\Psr16TokenStorage;
-use Psr\SimpleCache\CacheInterface;
-
-/** @var CacheInterface $cache */
-$vault->setTokenStorage(new Psr16TokenStorage($cache, 'vault.token', 3600));
-```
-
-The adapter stores only the client token. Secret responses are never cached by
-the SDK. Passing `null` or an empty token removes the cache entry.
+The SDK keeps each client's token in memory for the lifetime of that client.
+The SDK does not cache secret responses.
 
 ## Configuration
 
@@ -211,15 +183,12 @@ URL, headers, optional JSON body, and timeout/TLS options, and must return an
 - The SDK does not retry requests automatically. Retrying writes can create
   duplicate secret versions or other unintended effects.
 - `destroy()` permanently removes KV v2 versions; use it deliberately.
-- Protect any custom token storage with the same care as the token itself.
 
 ## Compatibility and support
 
-The default branch, `main`, targets PHP 8.0+ and uses
-`psr/simple-cache` 3.x. It cannot be installed on PHP 7. Existing PHP 7.2+
-projects must explicitly install the legacy `1.x-dev` branch. Neither branch
-uses framework-specific dependencies. The API follows Vault's `/v1/` HTTP
-conventions and is compatible with Vault servers exposing those endpoints.
+The default branch, `main`, supports PHP 7.2+ and has no Composer package
+dependencies at runtime. The API follows Vault's `/v1/` HTTP conventions
+and is compatible with Vault servers exposing those endpoints.
 Server-side policy and engine configuration remain the responsibility of the
 application.
 
