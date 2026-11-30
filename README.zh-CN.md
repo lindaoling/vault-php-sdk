@@ -39,6 +39,9 @@ composer test
 composer lint
 ```
 
+可运行的示例及环境变量说明见 [examples](examples/README.md)，涵盖 KV v1、KV v2、
+健康检查和全部认证方式。
+
 ## 快速开始
 
 ```php

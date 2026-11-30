@@ -42,6 +42,9 @@ composer test
 composer lint
 ```
 
+See [examples](examples/README.md) for runnable KV v1, KV v2, health check,
+and authentication scripts with setup instructions.
+
 ## Quick start
 
 ```php
