@@ -4,6 +4,7 @@ namespace Vault\Tests;
 
 use InvalidArgumentException;
 use Vault\Client;
+use Vault\Config;
 use PHPUnit\Framework\TestCase;
 
 final class ConfigTest extends TestCase
@@ -45,6 +46,11 @@ final class ConfigTest extends TestCase
 
         $this->expectException(InvalidArgumentException::class);
         $client->request('GET', 'sys/../secret');
+    }
+
+    public function testNullConfigKeyReturnsNull()
+    {
+        self::assertNull((new Config(array('address' => 'https://vault.example.test')))->get(null));
     }
 
     public function testHeaderCarriageReturnIsRejected()

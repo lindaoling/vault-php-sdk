@@ -53,7 +53,7 @@ final class CurlTransport implements TransportInterface
         }
 
         if (!curl_setopt_array($handle, $curlOptions)) {
-            curl_close($handle);
+            unset($handle);
             throw new TransportException('Unable to configure the Vault HTTP transport.');
         }
         $responseBody = curl_exec($handle);
@@ -61,7 +61,7 @@ final class CurlTransport implements TransportInterface
         if ($responseBody === false) {
             $message = curl_error($handle);
             $number = curl_errno($handle);
-            curl_close($handle);
+            unset($handle);
             throw new TransportException(
                 'Vault HTTP transport failed (' . $number . '): ' . $message,
                 $number
@@ -69,7 +69,7 @@ final class CurlTransport implements TransportInterface
         }
 
         $statusCode = (int) curl_getinfo($handle, CURLINFO_HTTP_CODE);
-        curl_close($handle);
+        unset($handle);
 
         return new Response($statusCode, $responseHeaders, $responseBody);
     }

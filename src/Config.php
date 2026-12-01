@@ -42,6 +42,10 @@ final class Config
 
     public function get($key)
     {
+        if ($key === null) {
+            return null;
+        }
+
         return array_key_exists($key, $this->values) ? $this->values[$key] : null;
     }
 

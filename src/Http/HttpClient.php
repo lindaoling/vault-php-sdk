@@ -12,7 +12,7 @@ final class HttpClient
     private $transport;
     private $token;
 
-    public function __construct(Config $config, TransportInterface $transport = null)
+    public function __construct(Config $config, ?TransportInterface $transport = null)
     {
         $this->config = $config;
         $this->transport = $transport ?: new CurlTransport();
