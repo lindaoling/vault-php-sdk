@@ -15,7 +15,7 @@ final class Client
     private $authApi;
     private $sysApi;
 
-    public function __construct(array $config, TransportInterface $transport = null)
+    public function __construct(array $config, ?TransportInterface $transport = null)
     {
         $this->http = new HttpClient(new Config($config), $transport);
     }
