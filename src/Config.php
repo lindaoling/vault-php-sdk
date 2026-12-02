@@ -25,7 +25,7 @@ final class Config
         $connectTimeout = isset($config['connect_timeout']) ? (int) $config['connect_timeout'] : 3;
 
         if ($timeout < 1 || $connectTimeout < 1) {
-            throw new InvalidArgumentException('HTTP timeouts must be positive integers.');
+            throw new InvalidArgumentException('HTTP timeouts must be positive integers in milliseconds.');
         }
 
         $this->values = array(

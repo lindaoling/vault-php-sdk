@@ -19,8 +19,8 @@ final class CurlTransport implements TransportInterface
             CURLOPT_CUSTOMREQUEST => strtoupper($method),
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_HTTPHEADER => $headers,
-            CURLOPT_CONNECTTIMEOUT => $options['connect_timeout'],
-            CURLOPT_TIMEOUT => $options['timeout'],
+            CURLOPT_CONNECTTIMEOUT_MS => $options['connect_timeout'],
+            CURLOPT_TIMEOUT_MS => $options['timeout'],
             CURLOPT_SSL_VERIFYPEER => $options['verify_peer'],
             CURLOPT_SSL_VERIFYHOST => $options['verify_host'] ? 2 : 0,
             CURLOPT_HEADERFUNCTION => function ($curl, $headerLine) use (&$responseHeaders) {

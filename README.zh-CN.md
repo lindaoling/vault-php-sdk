@@ -210,8 +210,8 @@ Token 保存在客户端实例的内存中。SDK 不会缓存密钥响应。
 | `address` | 必填 | HTTP(S) 基础 URL，例如 `https://host:8200` |
 | `token` | `null` | 初始客户端 Token |
 | `namespace` | `null` | `X-Vault-Namespace` 请求头 |
-| `timeout` | `10` | 请求总超时时间（秒） |
-| `connect_timeout` | `3` | 建立连接超时时间（秒） |
+| `timeout` | `10` | 请求总超时时间（毫秒） |
+| `connect_timeout` | `3` | 建立连接超时时间（毫秒） |
 | `tls.verify_peer` | `true` | 校验 TLS 证书 |
 | `tls.verify_host` | `true` | 校验 TLS 主机名 |
 | `tls.ca_file` | `null` | 可选 CA 证书文件路径 |
@@ -234,7 +234,8 @@ Token 保存在客户端实例的内存中。SDK 不会缓存密钥响应。
 
 实现 `Vault\Http\TransportInterface`，并作为 `new Client($config,
 $transport)` 的第二个参数传入。传输层会收到 HTTP 方法、完整 URL、请求头、
-可选 JSON 请求体以及超时/TLS 选项，并必须返回 `Vault\Http\Response`。
+可选 JSON 请求体、以毫秒为单位的超时值以及 TLS 选项，并必须返回
+`Vault\Http\Response`。
 
 ## 安全建议
 

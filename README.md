@@ -217,8 +217,8 @@ The SDK does not cache secret responses.
 | `address` | required | HTTP(S) base URL, for example `https://host:8200` |
 | `token` | `null` | Initial client token |
 | `namespace` | `null` | Value for `X-Vault-Namespace` |
-| `timeout` | `10` | Total request timeout in seconds |
-| `connect_timeout` | `3` | Connection timeout in seconds |
+| `timeout` | `10` | Total request timeout in milliseconds |
+| `connect_timeout` | `3` | Connection timeout in milliseconds |
 | `tls.verify_peer` | `true` | Verify the TLS certificate |
 | `tls.verify_host` | `true` | Verify the TLS hostname |
 | `tls.ca_file` | `null` | Optional CA bundle path |
@@ -244,8 +244,8 @@ All SDK exceptions extend `Vault\Exception\VaultException`.
 Implement `Vault\Http\TransportInterface` and pass it as the second
 constructor argument. This supports framework clients, proxies,
 instrumentation, and unit tests. The transport receives the HTTP method, full
-URL, headers, optional JSON body, and timeout/TLS options, and must return an
-`Vault\Http\Response`.
+URL, headers, optional JSON body, timeout values in milliseconds, and TLS
+options, and must return a `Vault\Http\Response`.
 
 ## Security guidance
 

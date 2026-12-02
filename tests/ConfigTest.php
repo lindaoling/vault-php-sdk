@@ -21,6 +21,21 @@ final class ConfigTest extends TestCase
         self::assertSame(3, $transport->lastRequest['options']['connect_timeout']);
     }
 
+    public function testTimeoutsAreConfiguredInMilliseconds()
+    {
+        $transport = new ConfigTransport();
+        $client = new Client(array(
+            'address' => 'https://vault.example.test',
+            'timeout' => 250,
+            'connect_timeout' => 75,
+        ), $transport);
+
+        $client->request('GET', 'sys/health');
+
+        self::assertSame(250, $transport->lastRequest['options']['timeout']);
+        self::assertSame(75, $transport->lastRequest['options']['connect_timeout']);
+    }
+
     /**
      * @dataProvider invalidConfigurationProvider
      */
